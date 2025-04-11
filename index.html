@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Personality Quiz</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+            margin-top: 2rem;
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+        
+        .intro, .question-container, .results-container {
+            margin-bottom: 2rem;
+        }
+        
+        .intro p {
+            margin-bottom: 1rem;
+            line-height: 1.6;
+            color: #555;
+        }
+        
+        .question {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        
+        .question.active {
+            display: block;
+        }
+        
+        .question h3 {
+            margin-bottom: 1rem;
+            color: #444;
+        }
+        
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+        
+        .option {
+            padding: 1rem;
+            background-color: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .option:hover {
+            background-color: #e9ecef;
+            transform: translateY(-2px);
+        }
+        
+        .option.selected {
+            background-color: #4c6ef5;
+            color: white;
+            border-color: #4c6ef5;
+        }
+        
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 2rem;
+        }
+        
+        button {
+            padding: 0.8rem 1.5rem;
+            background-color: #4c6ef5;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        button:hover {
+            background-color: #3b5bdb;
+        }
+        
+        button:disabled {
+            background-color: #adb5bd;
+            cursor: not-allowed;
+        }
+        
+        .results-container {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        
+        .results-content {
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 2rem 0;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #4c6ef5;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .restart-btn {
+            display: block;
+            margin: 2rem auto 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>AI Personality Quiz</h1>
+        
+        <div class="intro">
+            <p>Welcome to the AI Personality Quiz! Answer a series of questions, and our AI will analyze your responses to provide insights about your personality.</p>
+            <p>Be honest with your answers for the most accurate results. Let's get started!</p>
+            <button id="start-btn">Start Quiz</button>
+        </div>
+        
+        <div class="question-container" style="display: none;">
+            <div id="questions"></div>
+            
+            <div class="navigation">
+                <button id="prev-btn" disabled>Previous</button>
+                <span id="progress">Question 1 of 10</span>
+                <button id="next-btn">Next</button>
+            </div>
+        </div>
+
+        <div class="loading">
+            <div class="loading-spinner"></div>
+            <p>Our AI is analyzing your responses...</p>
+        </div>
+        
+        <div class="results-container">
+            <h2>Your Personality Analysis</h2>
+            <div class="results-content"></div>
+            <button class="restart-btn">Take Quiz Again</button>
+        </div>
+    </div>
+
+    <script>
+        // Quiz data with personality questions
+        const questions = [
+            {
+                question: "How do you typically spend your free time?",
+                options: [
+                    "Reading or learning something new",
+                    "Hanging out with friends",
+                    "Outdoor activities or exercise",
+                    "Watching movies or playing video games",
+                    "Creative pursuits like art, music, or writing"
+                ]
+            },
+            {
+                question: "In a group setting, you usually:",
+                options: [
+                    "Take charge and lead discussions",
+                    "Listen carefully and speak when necessary",
+                    "Enjoy socializing but avoid being the center of attention",
+                    "Feel uncomfortable and prefer one-on-one interactions",
+                    "Observe and analyze group dynamics"
+                ]
+            },
+            {
+                question: "How do you handle stress?",
+                options: [
+                    "Create a plan and tackle issues systematically",
+                    "Talk it out with friends or family",
+                    "Exercise or physical activity",
+                    "Take time for yourself to relax and recharge",
+                    "Focus on something else to distract yourself"
+                ]
+            },
+            {
+                question: "When making important decisions, you typically:",
+                options: [
+                    "Analyze all options logically",
+                    "Consider how it will affect others",
+                    "Go with your gut feeling",
+                    "Seek advice from people you trust",
+                    "Consider both practical and emotional aspects"
+                ]
+            },
+            {
+                question: "How do you react to unexpected change?",
+                options: [
+                    "Embrace it as an opportunity",
+                    "Feel anxious but adapt eventually",
+                    "Resist initially but then adjust",
+                    "Analyze why the change happened",
+                    "Go with the flow easily"
+                ]
+            },
+            {
+                question: "Which environment helps you work best?",
+                options: [
+                    "Quiet and organized space",
+                    "Busy, stimulating environment",
+                    "Outdoors or in nature",
+                    "Anywhere with the right people",
+                    "It varies depending on my mood and the task"
+                ]
+            },
+            {
+                question: "When you have a conflict with someone, you usually:",
+                options: [
+                    "Address it directly and logically",
+                    "Try to understand their perspective first",
+                    "Avoid confrontation if possible",
+                    "Seek compromise and middle ground",
+                    "Express your feelings openly"
+                ]
+            },
+            {
+                question: "What's most important to you in a friendship?",
+                options: [
+                    "Honesty and authenticity",
+                    "Fun and shared interests",
+                    "Deep conversations and emotional support",
+                    "Reliability and loyalty",
+                    "Mutual growth and learning"
+                ]
+            },
+            {
+                question: "How do you feel about trying new things?",
+                options: [
+                    "Excited and enthusiastic",
+                    "Cautious but willing",
+                    "Depends on what it is",
+                    "Prefer sticking to what I know",
+                    "Interested if it aligns with my goals"
+                ]
+            },
+            {
+                question: "What motivates you the most?",
+                options: [
+                    "Personal achievement and success",
+                    "Making a positive impact on others",
+                    "Learning and personal growth",
+                    "Security and stability",
+                    "Freedom and independence"
+                ]
+            }
+        ];
+
+        let currentQuestion = 0;
+        let answers = [];
+        let conversationHistory = [];
+
+        // DOM elements
+        const startBtn = document.getElementById('start-btn');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const questionsContainer = document.getElementById('questions');
+        const progressText = document.getElementById('progress');
+        const loadingElement = document.querySelector('.loading');
+        const resultsContent = document.querySelector('.results-content');
+        const restartBtn = document.querySelector('.restart-btn');
+
+        // Event listeners
+        startBtn.addEventListener('click', startQuiz);
+        prevBtn.addEventListener('click', showPreviousQuestion);
+        nextBtn.addEventListener('click', handleNextButtonClick);
+        restartBtn.addEventListener('click', restartQuiz);
+
+        // Initialize quiz
+        function startQuiz() {
+            document.querySelector('.intro').style.display = 'none';
+            document.querySelector('.question-container').style.display = 'block';
+            renderQuestion();
+        }
+
+        // Render current question
+        function renderQuestion() {
+            questionsContainer.innerHTML = '';
+            
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'question active';
+            
+            const questionTitle = document.createElement('h3');
+            questionTitle.textContent = questions[currentQuestion].question;
+            questionDiv.appendChild(questionTitle);
+            
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'options';
+            
+            questions[currentQuestion].options.forEach((option, index) => {
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'option';
+                optionDiv.textContent = option;
+                
+                // Check if this option was previously selected
+                if (answers[currentQuestion] === index) {
+                    optionDiv.classList.add('selected');
+                }
+                
+                optionDiv.addEventListener('click', () => selectOption(index, optionsDiv));
+                optionsDiv.appendChild(optionDiv);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            questionsContainer.appendChild(questionDiv);
+            
+            updateProgress();
+            updateNavButtons();
+        }
+
+        // Select an option
+        function selectOption(index, optionsContainer) {
+            const options = optionsContainer.querySelectorAll('.option');
+            options.forEach(option => option.classList.remove('selected'));
+            options[index].classList.add('selected');
+            
+            answers[currentQuestion] = index;
+            updateNavButtons();
+        }
+
+        // Update navigation buttons state
+        function updateNavButtons() {
+            prevBtn.disabled = currentQuestion === 0;
+            
+            if (currentQuestion === questions.length - 1) {
+                nextBtn.textContent = 'Submit';
+                nextBtn.disabled = answers[currentQuestion] === undefined;
+            } else {
+                nextBtn.textContent = 'Next';
+                nextBtn.disabled = answers[currentQuestion] === undefined;
+            }
+        }
+
+        // Update progress text
+        function updateProgress() {
+            progressText.textContent = `Question ${currentQuestion + 1} of ${questions.length}`;
+        }
+
+        // Show previous question
+        function showPreviousQuestion() {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                renderQuestion();
+            }
+        }
+
+        // Handle next button click
+        function handleNextButtonClick() {
+            if (currentQuestion < questions.length - 1) {
+                currentQuestion++;
+                renderQuestion();
+            } else {
+                submitQuiz();
+            }
+        }
+
+        // Submit quiz and get AI analysis
+        async function submitQuiz() {
+            document.querySelector('.question-container').style.display = 'none';
+            loadingElement.style.display = 'block';
+            
+            // Prepare user responses for AI analysis
+            let userResponses = questions.map((q, index) => {
+                return `Question: ${q.question}\nAnswer: ${q.options[answers[index]]}`;
+            }).join('\n\n');
+            
+            try {
+                const newMessage = {
+                    role: "user",
+                    content: `Based on these quiz responses, can you analyze my personality traits, strengths, areas for growth, and provide some insights?\n\n${userResponses}`
+                };
+                
+                conversationHistory.push(newMessage);
+                conversationHistory = conversationHistory.slice(-10);
+                
+                const completion = await websim.chat.completions.create({
+                    messages: [
+                        {
+                            role: "system",
+                            content: "You are a skilled personality analyst. Your job is to analyze quiz responses and provide thoughtful, positive, and constructive personality insights. Include strengths, potential growth areas, and how the person might interact with the world. Be encouraging but honest. Structure your response with clear sections and bullet points where appropriate."
+                        },
+                        ...conversationHistory
+                    ]
+                });
+                
+                conversationHistory.push(completion);
+                
+                // Display the results
+                loadingElement.style.display = 'none';
+                document.querySelector('.results-container').style.display = 'block';
+                resultsContent.innerHTML = completion.content.replace(/\n/g, '<br>');
+            } catch (error) {
+                loadingElement.style.display = 'none';
+                document.querySelector('.results-container').style.display = 'block';
+                resultsContent.innerHTML = `<p>Sorry, there was an error analyzing your responses. Please try again later.</p><p>Error: ${error.message}</p>`;
+            }
+        }
+
+        // Restart quiz
+        function restartQuiz() {
+            currentQuestion = 0;
+            answers = [];
+            conversationHistory = [];
+            document.querySelector('.results-container').style.display = 'none';
+            startQuiz();
+        }
+    </script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
+
